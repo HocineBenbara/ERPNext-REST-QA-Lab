@@ -1,0 +1,2097 @@
+{
+  "info": {
+    "name": "ERPNext REST QA Lab",
+    "description": "API-01 à API-15. Exécuter la collection entière sur une instance QA dédiée.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.environment.get('allowWrites') !== 'true') {",
+          "  pm.execution.skipRequest();",
+          "}",
+          "const base = pm.environment.get('baseUrl') || '';",
+          "if (!/^https?:\\/\\/[^/?#\\s]+(?::[0-9]+)?$/.test(base)) {",
+          "  throw new Error('baseUrl doit être une origine HTTP(S) sans slash final');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Authentification et permissions",
+      "item": [
+        {
+          "name": "API-01 | Identifier le compte QA",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/method/frappe.auth.get_logged_user",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const key of ['order','cancel','cleanup','invoice','orderSnapshot','cancelSnapshot','invoicePayload','firstItem']) {",
+                  "  pm.collectionVariables.unset(key);",
+                  "  pm.collectionVariables.unset(key + 'Url');",
+                  "}",
+                  "pm.collectionVariables.set('reference', 'QA-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message).to.eql(v('expectedUser'));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-02 | Refuser la liste au compte invité",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus(JSON.parse(pm.environment.get('authDeniedCodes'))); });",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Identifier le compte en lecture seule",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/method/frappe.auth.get_logged_user",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{readerKey}}:{{readerSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message).to.eql(v('readerUser')); pm.expect(response.message).not.to.eql(v('expectedUser'));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Confirmer le droit de lecture",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order?limit_page_length=1",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{readerKey}}:{{readerSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.be.an(\"array\");",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-03 | Refuser la création au compte en lecture seule",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{readerKey}}:{{readerSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(draft('-READER')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus(JSON.parse(pm.environment.get('authDeniedCodes'))); });",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CHECK | Aucune commande créée par le compte en lecture seule",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order?fields=%5B%22name%22%5D&filters={{rejectedFilter}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('rejectedFilter',encodeURIComponent(JSON.stringify([['po_no','=',pm.collectionVariables.get('reference') + '-READER']])));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.have.lengthOf(0);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Référentiels",
+      "item": [
+        {
+          "name": "SETUP | Vérifier le client de test",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Customer?fields=%5B%22name%22%5D&filters=%5B%5B%22name%22%2C%22%3D%22%2C%22{{customerUrl}}%22%5D%5D",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('customerUrl', encodeURIComponent(JSON.stringify(pm.environment.get('customer')).slice(1,-1)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data[0].name).to.eql(v('customer'));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-14 | Filtrer les articles actifs",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Item?fields=%5B%22name%22%2C%22disabled%22%5D&filters=%5B%5B%22disabled%22%2C%22%3D%22%2C0%5D%5D&limit_page_length=10",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.have.length.above(0); response.data.forEach(row => pm.expect(Number(row.disabled)).to.eql(0));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-15a | Lire la première page",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Item?fields=%5B%22name%22%5D&filters=%5B%5B%22disabled%22%2C%22%3D%22%2C0%5D%5D&order_by=name+asc&limit_start=0&limit_page_length=1",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.have.lengthOf(1); save('firstItem',response.data[0].name);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-15b | Lire la deuxième page",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Item?fields=%5B%22name%22%5D&filters=%5B%5B%22disabled%22%2C%22%3D%22%2C0%5D%5D&order_by=name+asc&limit_start=1&limit_page_length=1",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('firstItem')) throw new Error('Prérequis absent: firstItem');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.have.lengthOf(1); pm.expect(response.data[0].name).not.to.eql(v('firstItem'));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Commandes et ventes",
+      "item": [
+        {
+          "name": "API-04 | Créer une commande en brouillon",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');",
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(draft('')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data; pm.expect(d.docstatus).to.eql(0); pm.expect(d.po_no).to.eql(v('reference') + ''); save('order',d.name);pm.expect(d.customer).to.eql(v('customer')); pm.expect(d.items[0].item_code).to.eql(v('itemCode')); pm.expect(d.po_no).to.eql(v('reference'));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-05 | Relire la commande",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{orderUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data;pm.expect(d.customer).to.eql(v('customer')); pm.expect(d.items[0].item_code).to.eql(v('itemCode')); pm.expect(d.po_no).to.eql(v('reference'));pm.expect(d.docstatus).to.eql(0); pm.expect(d.items[0].qty).to.eql(1);",
+                  "  pm.collectionVariables.set('orderSnapshot',JSON.stringify(d));",
+                  "});",
+                  "",
+                  "check(\"Montant net et quantité\", () => {",
+                  "  const d = response.data;",
+                  "  pm.expect(d.currency).to.eql(v(\"currency\"));",
+                  "  pm.expect(d.items).to.have.lengthOf(1);",
+                  "  pm.expect(d.items[0].qty).to.eql(1);",
+                  "  pm.expect(d.net_total).to.be.closeTo(Number(v(\"rate\")) * 1, 0.005);",
+                  "});",
+                  "check(\"Taxes nulles et total TTC du jeu QA\", () => {",
+                  "  pm.expect(response.data.total_taxes_and_charges).to.eql(0);",
+                  "  pm.expect(response.data.grand_total).to.eql(response.data.net_total);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Modifier la quantité",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{orderUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');",
+                  "pm.variables.set('payload', JSON.stringify(({ items: [{ ...JSON.parse(pm.collectionVariables.get('orderSnapshot')).items[0], qty: 2 }] })));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data.docstatus).to.eql(0);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-06 | Vérifier la quantité enregistrée",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{orderUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data;pm.expect(d.customer).to.eql(v('customer')); pm.expect(d.items[0].item_code).to.eql(v('itemCode')); pm.expect(d.po_no).to.eql(v('reference'));pm.expect(d.items[0].qty).to.eql(2);",
+                  "  pm.collectionVariables.set('orderSnapshot',JSON.stringify(d));",
+                  "});",
+                  "",
+                  "check(\"Montant net et quantité\", () => {",
+                  "  const d = response.data;",
+                  "  pm.expect(d.currency).to.eql(v(\"currency\"));",
+                  "  pm.expect(d.items).to.have.lengthOf(1);",
+                  "  pm.expect(d.items[0].qty).to.eql(2);",
+                  "  pm.expect(d.net_total).to.be.closeTo(Number(v(\"rate\")) * 2, 0.005);",
+                  "});",
+                  "check(\"Taxes nulles et total TTC du jeu QA\", () => {",
+                  "  pm.expect(response.data.total_taxes_and_charges).to.eql(0);",
+                  "  pm.expect(response.data.grand_total).to.eql(response.data.net_total);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Créer un brouillon à supprimer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');",
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(draft('-DEL')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data; pm.expect(d.docstatus).to.eql(0); pm.expect(d.po_no).to.eql(v('reference') + '-DEL'); save('cleanup',d.name);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-07a | Supprimer le brouillon dédié",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{cleanupUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('cleanup')) throw new Error('Prérequis absent: cleanup');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,202,204]); });",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-07b | Vérifier la suppression",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{cleanupUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('cleanup')) throw new Error('Prérequis absent: cleanup');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([404]); });",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Soumettre la commande principale",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/method/frappe.client.submit",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');",
+                  "pm.variables.set('payload', JSON.stringify(({doc: JSON.parse(pm.collectionVariables.get('orderSnapshot'))})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message.docstatus).to.eql(1);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-08 | Confirmer la soumission",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{orderUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data;pm.expect(d.customer).to.eql(v('customer')); pm.expect(d.items[0].item_code).to.eql(v('itemCode')); pm.expect(d.po_no).to.eql(v('reference'));pm.expect(d.items[0].qty).to.eql(2); pm.expect(d.docstatus).to.eql(1);",
+                  "});",
+                  "",
+                  "check(\"Montant net et quantité\", () => {",
+                  "  const d = response.data;",
+                  "  pm.expect(d.currency).to.eql(v(\"currency\"));",
+                  "  pm.expect(d.items).to.have.lengthOf(1);",
+                  "  pm.expect(d.items[0].qty).to.eql(2);",
+                  "  pm.expect(d.net_total).to.be.closeTo(Number(v(\"rate\")) * 2, 0.005);",
+                  "});",
+                  "check(\"Taxes nulles et total TTC du jeu QA\", () => {",
+                  "  pm.expect(response.data.total_taxes_and_charges).to.eql(0);",
+                  "  pm.expect(response.data.grand_total).to.eql(response.data.net_total);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Préparer la facture à partir de la commande",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/method/erpnext.selling.doctype.sales_order.sales_order.make_sales_invoice",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('order')) throw new Error('Prérequis absent: order');",
+                  "pm.variables.set('payload', JSON.stringify(({source_name: pm.collectionVariables.get('order')})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message.items[0].sales_order).to.eql(v('order')); pm.collectionVariables.set('invoicePayload',JSON.stringify(response.message));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Enregistrer la facture en brouillon",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Invoice",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('invoicePayload')) throw new Error('Prérequis absent: invoicePayload');",
+                  "pm.variables.set('payload', JSON.stringify(JSON.parse(pm.collectionVariables.get('invoicePayload'))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  save('invoice',response.data.name);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-09 | Vérifier la facture et sa commande source",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Invoice/{{invoiceUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('invoice')) throw new Error('Prérequis absent: invoice');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data;pm.expect(d.docstatus).to.eql(0); pm.expect(d.customer).to.eql(v('customer')); pm.expect(d.items).to.have.lengthOf(1); pm.expect(d.items[0].item_code).to.eql(v('itemCode')); pm.expect(d.items[0].so_detail).to.eql(JSON.parse(v('orderSnapshot')).items[0].name); pm.expect(d.items[0].sales_order).to.eql(v('order')); pm.expect(d.items[0].qty).to.eql(2);",
+                  "});",
+                  "",
+                  "check(\"Montant net et quantité\", () => {",
+                  "  const d = response.data;",
+                  "  pm.expect(d.currency).to.eql(v(\"currency\"));",
+                  "  pm.expect(d.items).to.have.lengthOf(1);",
+                  "  pm.expect(d.items[0].qty).to.eql(2);",
+                  "  pm.expect(d.net_total).to.be.closeTo(Number(v(\"rate\")) * 2, 0.005);",
+                  "});",
+                  "check(\"Taxes nulles et total TTC du jeu QA\", () => {",
+                  "  pm.expect(response.data.total_taxes_and_charges).to.eql(0);",
+                  "  pm.expect(response.data.grand_total).to.eql(response.data.net_total);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Créer une commande à annuler",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');",
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(draft('-CANCEL')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data; pm.expect(d.docstatus).to.eql(0); pm.expect(d.po_no).to.eql(v('reference') + '-CANCEL'); save('cancel',d.name);pm.collectionVariables.set('cancelSnapshot',JSON.stringify(d));",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Soumettre la commande à annuler",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/method/frappe.client.submit",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('cancelSnapshot')) throw new Error('Prérequis absent: cancelSnapshot');",
+                  "pm.variables.set('payload', JSON.stringify(({doc: JSON.parse(pm.collectionVariables.get('cancelSnapshot'))})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message.docstatus).to.eql(1);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP | Annuler la commande dédiée",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/method/frappe.client.cancel",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('cancel')) throw new Error('Prérequis absent: cancel');",
+                  "pm.variables.set('payload', JSON.stringify(({doctype:'Sales Order',name:pm.collectionVariables.get('cancel')})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200,201]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.message.docstatus).to.eql(2);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-10 | Confirmer l’annulation",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{cancelUrl}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('cancel')) throw new Error('Prérequis absent: cancel');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let failed = false;",
+                  "const check = (name, fn) => pm.test(name, () => { try { fn(); } catch (err) { failed = true; throw err; } });",
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "check(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "check(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  const d = response.data;pm.expect(d.po_no).to.eql(v('reference')+'-CANCEL'); pm.expect(d.docstatus).to.eql(2);",
+                  "});",
+                  "if (failed) pm.execution.setNextRequest(\"API-11 | Rejeter une commande sans client\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Validations et erreurs",
+      "item": [
+        {
+          "name": "API-11 | Rejeter une commande sans client",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');",
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(({...draft('-NOCLIENT'), customer: null})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "pm.test(\"Statut HTTP attendu\", () => { expectStatus(JSON.parse(pm.environment.get('validationCodes'))); });",
+                  "",
+                  "pm.test(\"Champ client obligatoire\", () => {",
+                  "  pm.expect(response.exc_type).to.eql(\"MandatoryError\");",
+                  "  pm.expect(response.exception).to.match(/: customer$/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-12 | Rejeter une quantité nulle",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');",
+                  "function draft(suffix) {",
+                  "  const today = new Date();",
+                  "  const delivery = new Date(today.getTime() + 7 * 86400000);",
+                  "  const env = (key) => pm.environment.get(key);",
+                  "  const item = { item_code: env('itemCode'), qty: 1, rate: Number(env('rate')) };",
+                  "  if (env('warehouse')) item.warehouse = env('warehouse');",
+                  "  const data = {",
+                  "    customer: env('customer'), company: env('company'), currency: env('currency'),",
+                  "    transaction_date: today.toISOString().slice(0, 10),",
+                  "    delivery_date: delivery.toISOString().slice(0, 10),",
+                  "    po_no: pm.collectionVariables.get('reference') + suffix,",
+                  "    items: [item]",
+                  "  };",
+                  "  if (env('sellingPriceList')) data.selling_price_list = env('sellingPriceList');",
+                  "  return data;",
+                  "}",
+                  "",
+                  "pm.variables.set('payload', JSON.stringify(({...draft('-QTY'),items:[{...draft('-QTY').items[0],qty:0}]})));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "pm.test(\"Statut HTTP attendu\", () => { expectStatus(JSON.parse(pm.environment.get('validationCodes'))); });",
+                  "",
+                  "pm.test(\"Quantité zéro interdite\", () => {",
+                  "  pm.expect(response.exc_type).to.eql(\"InvalidQtyError\");",
+                  "  pm.expect(response.exception).to.include(\"cannot be zero\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CHECK | Vérifier l’absence des deux commandes rejetées",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order?fields=%5B%22name%22%5D&filters={{rejectedFilter}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('rejectedFilter',encodeURIComponent(JSON.stringify([['po_no','in',[pm.collectionVariables.get('reference') + '-NOCLIENT',pm.collectionVariables.get('reference') + '-QTY']]])));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "pm.test(\"Statut HTTP attendu\", () => { expectStatus([200]); });",
+                  "pm.test(\"Contrôle métier | \" + pm.info.requestName, () => {",
+                  "  pm.expect(response.data).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-13 | Obtenir 404 pour une commande inexistante",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/resource/Sales%20Order/{{reference}}-ABSENT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "token {{apiKey}}:{{apiSecret}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('reference')) throw new Error('Prérequis absent: reference');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let response = {};",
+                  "try { response = pm.response.json(); } catch {}",
+                  "",
+                  "const v = (key) => pm.variables.get(key);",
+                  "const save = (key, value) => {",
+                  "  pm.expect(value).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  pm.collectionVariables.set(key + 'Url', encodeURIComponent(value));",
+                  "};",
+                  "const expectStatus = (statuses) => pm.expect(pm.response.code).to.be.oneOf(statuses);",
+                  "pm.test(\"Statut HTTP attendu\", () => { expectStatus([404]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

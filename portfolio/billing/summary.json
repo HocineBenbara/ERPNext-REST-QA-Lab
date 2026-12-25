@@ -1,0 +1,304 @@
+{
+  "reference": "QA-4cefee36-d0fd-4250-9683-400e086e24f5",
+  "id": "2026-12-25T00-51-29-867Z-367f3397",
+  "date": "2026-12-25T00:51:29.867Z",
+  "demo": false,
+  "rows": [
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | API-01 | Identifier le compte QA",
+          "pass": true
+        }
+      ],
+      "name": "API-01 | Identifier le compte QA",
+      "category": "01 Commande dédiée",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 39
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | API-04 | Créer une commande en brouillon",
+          "pass": true
+        }
+      ],
+      "name": "API-04 | Créer une commande en brouillon",
+      "category": "01 Commande dédiée",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 187
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | API-05 | Relire la commande",
+          "pass": true
+        },
+        {
+          "label": "Montant net et quantité",
+          "pass": true
+        },
+        {
+          "label": "Taxes nulles et total TTC du jeu QA",
+          "pass": true
+        }
+      ],
+      "name": "API-05 | Relire la commande",
+      "category": "01 Commande dédiée",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 30
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | SETUP | Modifier la quantité",
+          "pass": true
+        }
+      ],
+      "name": "SETUP | Modifier la quantité",
+      "category": "01 Commande dédiée",
+      "method": "PUT",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 167
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | API-06 | Vérifier la quantité enregistrée",
+          "pass": true
+        },
+        {
+          "label": "Montant net et quantité",
+          "pass": true
+        },
+        {
+          "label": "Taxes nulles et total TTC du jeu QA",
+          "pass": true
+        }
+      ],
+      "name": "API-06 | Vérifier la quantité enregistrée",
+      "category": "01 Commande dédiée",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 23
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | SETUP | Soumettre la commande principale",
+          "pass": true
+        }
+      ],
+      "name": "SETUP | Soumettre la commande principale",
+      "category": "01 Commande dédiée",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 182
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | API-08 | Confirmer la soumission",
+          "pass": true
+        },
+        {
+          "label": "Montant net et quantité",
+          "pass": true
+        },
+        {
+          "label": "Taxes nulles et total TTC du jeu QA",
+          "pass": true
+        }
+      ],
+      "name": "API-08 | Confirmer la soumission",
+      "category": "01 Commande dédiée",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 34
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | SETUP | Préparer la facture à partir de la commande",
+          "pass": true
+        }
+      ],
+      "name": "SETUP | Préparer la facture à partir de la commande",
+      "category": "01 Commande dédiée",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 135
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B01 | Facturer une unité sur deux",
+          "pass": true
+        }
+      ],
+      "name": "B01 | Facturer une unité sur deux",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 488
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B02 | Relire la commande facturée à 50 %",
+          "pass": true
+        }
+      ],
+      "name": "B02 | Relire la commande facturée à 50 %",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 23
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B03 | Comptabiliser la seconde unité",
+          "pass": true
+        }
+      ],
+      "name": "B03 | Comptabiliser la seconde unité",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 293
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B04 | Vérifier le solde à 100 %",
+          "pass": true
+        }
+      ],
+      "name": "B04 | Vérifier le solde à 100 %",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 18
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B05 | Refuser une troisième unité",
+          "pass": true
+        }
+      ],
+      "name": "B05 | Refuser une troisième unité",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 417,
+      "ms": 170
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B06 | Confirmer le montant après le refus",
+          "pass": true
+        }
+      ],
+      "name": "B06 | Confirmer le montant après le refus",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 27
+    },
+    {
+      "checks": [
+        {
+          "label": "Statut HTTP attendu",
+          "pass": true
+        },
+        {
+          "label": "Contrôle métier | B07 | Vérifier les deux seules factures enregistrées",
+          "pass": true
+        }
+      ],
+      "name": "B07 | Vérifier les deux seules factures enregistrées",
+      "category": "02 Facturation partielle et contrôle du dépassement",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 22
+    }
+  ],
+  "pass": true,
+  "failures": 0
+}

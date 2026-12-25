@@ -1,0 +1,14 @@
+node_modules/
+.env
+reports/
+*-local.postman_environment.json
+
+lab-docker/
+Test_Results/
+.env.*.local
+docker/.env
+*.pyc
+__pycache__/
+*.sql
+*.sql.gz
+*.dump

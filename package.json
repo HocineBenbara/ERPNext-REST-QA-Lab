@@ -1,0 +1,8 @@
+{
+  "name": "erpnext-rest-qa-lab",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {"generate":"node scripts/generate.mjs","test":"node scripts/run.mjs","demo":"node scripts/run.mjs --demo","evidence":"node scripts/evidence.mjs"},
+  "dependencies": {"newman":"6.2.3","playwright":"1.58.2"}
+}

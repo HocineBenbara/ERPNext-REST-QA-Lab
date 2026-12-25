@@ -1,0 +1,249 @@
+{
+  "id": "2026-12-23T19-50-46-056Z-7f07b059",
+  "date": "2026-12-23T19:50:46.056Z",
+  "demo": true,
+  "rows": [
+    {
+      "name": "API-01 | Identifier le compte QA",
+      "category": "01 Authentification et permissions",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 39
+    },
+    {
+      "name": "API-02 | Refuser la liste au compte invité",
+      "category": "01 Authentification et permissions",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 403,
+      "ms": 8
+    },
+    {
+      "name": "SETUP | Identifier le compte en lecture seule",
+      "category": "01 Authentification et permissions",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 6
+    },
+    {
+      "name": "SETUP | Confirmer le droit de lecture",
+      "category": "01 Authentification et permissions",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "API-03 | Refuser la création au compte en lecture seule",
+      "category": "01 Authentification et permissions",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 403,
+      "ms": 7
+    },
+    {
+      "name": "CHECK | Aucune commande créée par le compte en lecture seule",
+      "category": "01 Authentification et permissions",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 5
+    },
+    {
+      "name": "SETUP | Vérifier le client de test",
+      "category": "02 Référentiels",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 5
+    },
+    {
+      "name": "API-14 | Filtrer les articles actifs",
+      "category": "02 Référentiels",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 4
+    },
+    {
+      "name": "API-15a | Lire la première page",
+      "category": "02 Référentiels",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 4
+    },
+    {
+      "name": "API-15b | Lire la deuxième page",
+      "category": "02 Référentiels",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "API-04 | Créer une commande en brouillon",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "API-05 | Relire la commande",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 2
+    },
+    {
+      "name": "SETUP | Modifier la quantité",
+      "category": "03 Commandes et ventes",
+      "method": "PUT",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 4
+    },
+    {
+      "name": "API-06 | Vérifier la quantité enregistrée",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 4
+    },
+    {
+      "name": "SETUP | Créer un brouillon à supprimer",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "API-07a | Supprimer le brouillon dédié",
+      "category": "03 Commandes et ventes",
+      "method": "DELETE",
+      "state": "RÉUSSI",
+      "code": 202,
+      "ms": 3
+    },
+    {
+      "name": "API-07b | Vérifier la suppression",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 404,
+      "ms": 3
+    },
+    {
+      "name": "SETUP | Soumettre la commande principale",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "API-08 | Confirmer la soumission",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 1
+    },
+    {
+      "name": "SETUP | Préparer la facture à partir de la commande",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "SETUP | Enregistrer la facture en brouillon",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 2
+    },
+    {
+      "name": "API-09 | Vérifier la facture et sa commande source",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 1
+    },
+    {
+      "name": "SETUP | Créer une commande à annuler",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 3
+    },
+    {
+      "name": "SETUP | Soumettre la commande à annuler",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 2
+    },
+    {
+      "name": "SETUP | Annuler la commande dédiée",
+      "category": "03 Commandes et ventes",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 2
+    },
+    {
+      "name": "API-10 | Confirmer l’annulation",
+      "category": "03 Commandes et ventes",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 1
+    },
+    {
+      "name": "API-11 | Rejeter une commande sans client",
+      "category": "04 Validations et erreurs",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 417,
+      "ms": 3
+    },
+    {
+      "name": "API-12 | Rejeter une quantité nulle",
+      "category": "04 Validations et erreurs",
+      "method": "POST",
+      "state": "RÉUSSI",
+      "code": 417,
+      "ms": 2
+    },
+    {
+      "name": "CHECK | Vérifier l’absence des deux commandes rejetées",
+      "category": "04 Validations et erreurs",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 200,
+      "ms": 2
+    },
+    {
+      "name": "API-13 | Obtenir 404 pour une commande inexistante",
+      "category": "04 Validations et erreurs",
+      "method": "GET",
+      "state": "RÉUSSI",
+      "code": 404,
+      "ms": 2
+    }
+  ],
+  "pass": true,
+  "failures": 0
+}
